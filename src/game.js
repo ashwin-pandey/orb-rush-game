@@ -17,6 +17,8 @@
   //   input:  { update(dt, playerPos) -> target }
   //   storage: { getItem(key), setItem(key, value) } (may throw)
   //   raf(fn), now() -> ms
+  //   scores (optional): { load(storage), add(list, score) -> {list, rank}, save(storage, list) }
+  //   ui (optional): { update(stats), showScores(list, highlightRank), celebrate(on) }
   function createGame(deps) {
     var canvas = deps.canvas;
     var ctx = deps.ctx;
@@ -27,6 +29,8 @@
     var storage = deps.storage;
     var raf = deps.raf;
     var now = deps.now;
+    var scores = deps.scores || null;
+    var ui = deps.ui || null;
 
     var w = (canvas && canvas.width) || DEFAULT_W;
     var h = (canvas && canvas.height) || DEFAULT_H;
@@ -36,7 +40,35 @@
     state.phase = phase;
     var fx = render.createFx();
     var best = readBest();
+    var top = loadTop();
     var lastTs = null;
+
+    function loadTop() {
+      try {
+        return scores ? scores.load(storage) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function callUi(method, args) {
+      try {
+        if (ui && typeof ui[method] === 'function') ui[method].apply(ui, args);
+      } catch (e) {
+        // UI failures must not stop the game loop.
+      }
+    }
+
+    function callScores(method, args) {
+      try {
+        if (scores && typeof scores[method] === 'function') return scores[method].apply(scores, args);
+      } catch (e) {
+        // Score persistence failures must not stop the game loop.
+      }
+      return undefined;
+    }
+
+    callUi('showScores', [top, -1]);
 
     function readBest() {
       try {
@@ -68,6 +100,8 @@
       state.phase = 'play';
       fx = render.createFx();
       phase = 'play';
+      callUi('celebrate', [false]);
+      callUi('showScores', [top, -1]);
       try {
         if (audio && typeof audio.resume === 'function') audio.resume();
       } catch (e) {
@@ -92,6 +126,16 @@
           if (state.score > best) {
             best = state.score;
             writeBest(best);
+          }
+          var res = callScores('add', [top, state.score]);
+          if (res && Array.isArray(res.list)) {
+            top = res.list;
+            callScores('save', [storage, top]);
+            callUi('showScores', [top, res.rank]);
+            if (res.rank === 0 && state.score > 0) {
+              callUi('celebrate', [true]);
+              playAudio('record');
+            }
           }
         }
       }
@@ -124,6 +168,13 @@
       render.updateFx(fx, dt);
 
       state.phase = phase;
+      callUi('update', [{
+        score: state.score || 0,
+        best: best,
+        lives: state.lives || 0,
+        combo: state.combo || 0,
+        multiplier: state.multiplier || 1,
+      }]);
       render.draw(ctx, state, fx, best);
       raf(frame);
     }
