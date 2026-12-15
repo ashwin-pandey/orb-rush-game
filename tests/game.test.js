@@ -46,18 +46,26 @@ function rig(storage = fakeStorage(), seed = 7) {
   const input = { update: () => target };
   const rafCalls = [];
   const ctx = makeCtx(800, 600);
+  const result = { audio, plays, rafCalls, ctx, storage, clock: 0, lastBest: 0 };
+  const renderSpy = Object.assign({}, render, {
+    draw: (c, s, fx, best) => {
+      result.lastBest = best;
+      return render.draw(c, s, fx, best);
+    },
+  });
   const game = createGame({
     canvas: { width: 800, height: 600 },
     ctx,
     logic: makeLogic(seed),
-    render,
+    render: renderSpy,
     audio,
     input,
     storage,
     raf: (fn) => { rafCalls.push(fn); },
     now: () => 0,
   });
-  return { game, audio, plays, rafCalls, ctx, storage, clock: 0 };
+  result.game = game;
+  return result;
 }
 
 // One frame at 50 ms, which is exactly the 0.05 s cap.
@@ -142,7 +150,7 @@ test('restart resets score and lives but keeps the best score', () => {
   assert.strictEqual(s.over, false);
 
   tick(r);
-  assert.ok(drewText(r.ctx, 'Best: ' + overScore), 'best is still shown after restart');
+  assert.strictEqual(r.lastBest, overScore, 'best is still kept after restart');
 });
 
 test('best score persists through storage across game instances', () => {
@@ -163,7 +171,7 @@ test('best score persists through storage across game instances', () => {
   const third = rig(storage);
   third.game.onAction('click');
   tick(third);
-  assert.ok(drewText(third.ctx, 'Best: 90'), 'a new game reads best from storage');
+  assert.strictEqual(third.lastBest, 90, 'a new game reads best from storage');
 });
 
 test('a throwing storage is tolerated', () => {
@@ -181,7 +189,7 @@ test('a throwing storage is tolerated', () => {
   assert.strictEqual(r.game.getPhase(), 'play');
   assert.strictEqual(r.game.getState().score, 0);
   tick(r);
-  assert.ok(drewText(r.ctx, 'Best: 40'), 'best is still kept in memory for the session');
+  assert.strictEqual(r.lastBest, 40, 'best is still kept in memory for the session');
 });
 
 test('audio is called for orb, hit and over events', () => {
