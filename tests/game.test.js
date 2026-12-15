@@ -161,6 +161,7 @@ test('best score persists through storage across game instances', () => {
   assert.strictEqual(storage.map.get(BEST_KEY), '90');
 
   const third = rig(storage);
+  third.game.onAction('click');
   tick(third);
   assert.ok(drewText(third.ctx, 'Best: 90'), 'a new game reads best from storage');
 });
