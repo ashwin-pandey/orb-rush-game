@@ -127,6 +127,42 @@
     ctx.globalAlpha = 1;
   }
 
+  function drawHud(ctx, state, best) {
+    ctx.save();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '18px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('Score: ' + (state.score || 0), 16, 16);
+    ctx.fillText('Best: ' + (best || 0), 16, 40);
+    ctx.fillText('Lives: ' + (state.lives || 0), 16, 64);
+    var mult = state.multiplier || 1;
+    ctx.fillText('Combo: ' + (state.combo || 0) + ' x' + mult, 16, 88);
+    ctx.restore();
+  }
+
+  function drawCentered(ctx, state, title, subtitle) {
+    var cx = state.w / 2;
+    var cy = state.h / 2;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 48px sans-serif';
+    ctx.fillText(title, cx, cy - 20);
+    ctx.font = '20px sans-serif';
+    ctx.fillText(subtitle, cx, cy + 30);
+    ctx.restore();
+  }
+
+  function drawGameOver(ctx, state) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(0, 0, state.w, state.h);
+    ctx.restore();
+    drawCentered(ctx, state, 'Game Over', 'Click or press Space to restart');
+  }
+
   function draw(ctx, state, fx, best) {
     var w = state.w;
     var h = state.h;
@@ -145,6 +181,14 @@
     drawPlayer(ctx, state);
 
     ctx.restore();
+
+    if (state.phase === 'start') {
+      drawCentered(ctx, state, 'Orb Rush', 'Click or tap to start');
+      return best;
+    }
+
+    drawHud(ctx, state, best);
+    if (state.over) drawGameOver(ctx, state);
     return best;
   }
 
