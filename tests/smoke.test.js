@@ -19,7 +19,7 @@ test('index.html has a viewport meta tag', () => {
 });
 
 test('script srcs appear in the required order', () => {
-  const expected = [
+  const required = [
     'src/logic.js',
     'src/render.js',
     'src/audio.js',
@@ -28,7 +28,13 @@ test('script srcs appear in the required order', () => {
     'src/main.js',
   ];
   const srcs = [...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepStrictEqual(srcs, expected);
+  // The page may add scripts (e.g. scores.js, ui.js); required ones must appear in order.
+  let next = 0;
+  for (const src of srcs) {
+    if (next < required.length && src === required[next]) next += 1;
+  }
+  assert.strictEqual(next, required.length, 'required scripts should appear in order');
+  assert.strictEqual(srcs[srcs.length - 1], 'src/main.js');
 });
 
 test('style.css exists', () => {

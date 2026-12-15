@@ -17,6 +17,8 @@
   //   input:  { update(dt, playerPos) -> target }
   //   storage: { getItem(key), setItem(key, value) } (may throw)
   //   raf(fn), now() -> ms
+  //   scores (optional): { load(storage), add(list, score) -> {list, rank}, save(storage, list) }
+  //   ui (optional): { update(stats), showScores(list, highlightRank), celebrate(on) }
   function createGame(deps) {
     var canvas = deps.canvas;
     var ctx = deps.ctx;
@@ -27,6 +29,8 @@
     var storage = deps.storage;
     var raf = deps.raf;
     var now = deps.now;
+    var scores = deps.scores || null;
+    var ui = deps.ui || null;
 
     var w = (canvas && canvas.width) || DEFAULT_W;
     var h = (canvas && canvas.height) || DEFAULT_H;
@@ -36,7 +40,36 @@
     state.phase = phase;
     var fx = render.createFx();
     var best = readBest();
+    var top = loadTop();
     var lastTs = null;
+    var prevMult = 1;
+
+    function loadTop() {
+      try {
+        return scores ? scores.load(storage) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function callUi(method, args) {
+      try {
+        if (ui && typeof ui[method] === 'function') ui[method].apply(ui, args);
+      } catch (e) {
+        // UI failures must not stop the game loop.
+      }
+    }
+
+    function callScores(method, args) {
+      try {
+        if (scores && typeof scores[method] === 'function') return scores[method].apply(scores, args);
+      } catch (e) {
+        // Score persistence failures must not stop the game loop.
+      }
+      return undefined;
+    }
+
+    callUi('showScores', [top, -1]);
 
     function readBest() {
       try {
@@ -63,16 +96,29 @@
       }
     }
 
+    function callAudio(method) {
+      try {
+        if (audio && typeof audio[method] === 'function') audio[method]();
+      } catch (e) {
+        // Music failures must not stop the game.
+      }
+    }
+
     function begin() {
       state = logic.createState(w, h);
       state.phase = 'play';
       fx = render.createFx();
       phase = 'play';
+      prevMult = 1;
+      callUi('celebrate', [false]);
+      callUi('showScores', [top, -1]);
       try {
         if (audio && typeof audio.resume === 'function') audio.resume();
       } catch (e) {
         // Resume can fail without a user gesture; ignore.
       }
+      callAudio('startMusic');
+      playAudio('start');
     }
 
     function handleEvents() {
@@ -82,16 +128,29 @@
         var kind = events[i];
         if (kind === 'orb') {
           playAudio('orb', state.combo);
+          if (state.multiplier > prevMult) playAudio('levelup');
+          prevMult = state.multiplier;
           render.spawnBurst(fx, p.x, p.y, ORB_COLOR);
         } else if (kind === 'hit') {
           playAudio('hit');
           render.spawnBurst(fx, p.x, p.y, HIT_COLOR);
           fx.shake = Math.min(MAX_SHAKE, fx.shake + HIT_SHAKE);
         } else if (kind === 'over') {
+          callAudio('stopMusic');
           playAudio('over');
           if (state.score > best) {
             best = state.score;
             writeBest(best);
+          }
+          var res = callScores('add', [top, state.score]);
+          if (res && Array.isArray(res.list)) {
+            top = res.list;
+            callScores('save', [storage, top]);
+            callUi('showScores', [top, res.rank]);
+            if (res.rank === 0 && state.score > 0) {
+              callUi('celebrate', [true]);
+              playAudio('record');
+            }
           }
         }
       }
@@ -124,6 +183,13 @@
       render.updateFx(fx, dt);
 
       state.phase = phase;
+      callUi('update', [{
+        score: state.score || 0,
+        best: best,
+        lives: state.lives || 0,
+        combo: state.combo || 0,
+        multiplier: state.multiplier || 1,
+      }]);
       render.draw(ctx, state, fx, best);
       raf(frame);
     }
