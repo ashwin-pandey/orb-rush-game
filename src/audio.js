@@ -30,6 +30,22 @@
         dur: 0.8,
       });
     },
+    start: function (ctx, t) {
+      voice(ctx, t, { type: 'sine', freq: 523.25, dur: 0.1 });
+      return voice(ctx, t + 0.1, { type: 'sine', freq: 783.99, dur: 0.1 });
+    },
+    levelup: function (ctx, t) {
+      voice(ctx, t, { type: 'sine', freq: 659.25, dur: 0.08 });
+      return voice(ctx, t + 0.08, { type: 'sine', freq: 987.77, dur: 0.08 });
+    },
+    record: function (ctx, t) {
+      var notes = [523.25, 659.25, 783.99, 1046.5];
+      var last;
+      for (var i = 0; i < notes.length; i++) {
+        last = voice(ctx, t + i * 0.15, { type: 'triangle', freq: notes[i], dur: 0.15 });
+      }
+      return last;
+    },
   };
 
   // Creates one oscillator -> gain -> destination voice, ramps its gain
