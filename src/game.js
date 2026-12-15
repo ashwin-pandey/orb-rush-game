@@ -42,6 +42,7 @@
     var best = readBest();
     var top = loadTop();
     var lastTs = null;
+    var prevMult = 1;
 
     function loadTop() {
       try {
@@ -95,11 +96,20 @@
       }
     }
 
+    function callAudio(method) {
+      try {
+        if (audio && typeof audio[method] === 'function') audio[method]();
+      } catch (e) {
+        // Music failures must not stop the game.
+      }
+    }
+
     function begin() {
       state = logic.createState(w, h);
       state.phase = 'play';
       fx = render.createFx();
       phase = 'play';
+      prevMult = 1;
       callUi('celebrate', [false]);
       callUi('showScores', [top, -1]);
       try {
@@ -107,6 +117,8 @@
       } catch (e) {
         // Resume can fail without a user gesture; ignore.
       }
+      callAudio('startMusic');
+      playAudio('start');
     }
 
     function handleEvents() {
@@ -116,12 +128,15 @@
         var kind = events[i];
         if (kind === 'orb') {
           playAudio('orb', state.combo);
+          if (state.multiplier > prevMult) playAudio('levelup');
+          prevMult = state.multiplier;
           render.spawnBurst(fx, p.x, p.y, ORB_COLOR);
         } else if (kind === 'hit') {
           playAudio('hit');
           render.spawnBurst(fx, p.x, p.y, HIT_COLOR);
           fx.shake = Math.min(MAX_SHAKE, fx.shake + HIT_SHAKE);
         } else if (kind === 'over') {
+          callAudio('stopMusic');
           playAudio('over');
           if (state.score > best) {
             best = state.score;
