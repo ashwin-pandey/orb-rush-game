@@ -44,6 +44,8 @@
     storage: storage,
     raf: function (fn) { return requestAnimationFrame(fn); },
     now: function () { return Date.now(); },
+    scores: typeof OrbScores !== 'undefined' ? OrbScores : null,
+    ui: typeof OrbUI !== 'undefined' ? OrbUI.createUI(document) : null,
   });
 
   // Exposed for tests and debugging.
