@@ -8,6 +8,10 @@
   var OVER_END_FREQ = 55;
   var PEAK_GAIN = 0.2;
   var MIN_GAIN = 0.0001;
+  var MUSIC_NOTES = [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23];
+  var MUSIC_INTERVAL_MS = 300;
+  var MUSIC_GAIN = 0.04;
+  var MUSIC_NOTE_DUR = 0.25;
 
   function orbFrequency(combo) {
     var steps = Math.max(0, Math.min(MAX_COMBO_STEPS, Math.floor(Number(combo) || 0)));
@@ -58,7 +62,8 @@
     if (spec.endFreq !== undefined) {
       osc.frequency.linearRampToValueAtTime(spec.endFreq, t + spec.dur);
     }
-    gain.gain.setValueAtTime(PEAK_GAIN, t);
+    var peakGain = spec.gain !== undefined ? spec.gain : PEAK_GAIN;
+    gain.gain.setValueAtTime(peakGain, t);
     gain.gain.exponentialRampToValueAtTime(MIN_GAIN, t + spec.dur);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -67,7 +72,7 @@
     return osc;
   }
 
-  function createAudio(AudioCtor) {
+  function createAudio(AudioCtor, timers) {
     var ctx = null;
     if (typeof AudioCtor === 'function') {
       try {
@@ -76,6 +81,16 @@
         ctx = null;
       }
     }
+
+    var setInt = timers && typeof timers.setInterval === 'function'
+      ? timers.setInterval
+      : (typeof setInterval === 'function' ? setInterval : null);
+    var clearInt = timers && typeof timers.clearInterval === 'function'
+      ? timers.clearInterval
+      : (typeof clearInterval === 'function' ? clearInterval : null);
+
+    var musicTimerId = null;
+    var musicStep = 0;
 
     return {
       play: function (name, combo) {
@@ -95,6 +110,31 @@
         } catch (e) {
           // Ignore resume failures (e.g. no user gesture yet).
         }
+      },
+      startMusic: function () {
+        if (!ctx || musicTimerId !== null || !setInt) return;
+        musicStep = 0;
+        musicTimerId = setInt(function () {
+          try {
+            var freq = MUSIC_NOTES[musicStep % MUSIC_NOTES.length];
+            musicStep += 1;
+            voice(ctx, ctx.currentTime || 0, {
+              type: 'sine',
+              freq: freq,
+              dur: MUSIC_NOTE_DUR,
+              gain: MUSIC_GAIN,
+            });
+          } catch (e) {
+            // Audio must never break the game loop.
+          }
+        }, MUSIC_INTERVAL_MS);
+      },
+      stopMusic: function () {
+        if (musicTimerId === null) return;
+        if (clearInt) {
+          clearInt(musicTimerId);
+        }
+        musicTimerId = null;
       },
     };
   }
