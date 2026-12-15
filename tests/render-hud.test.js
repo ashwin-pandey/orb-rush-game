@@ -31,19 +31,10 @@ function render(state, best = 0) {
   return texts(ctx);
 }
 
-test('HUD shows score, best, lives and combo with multiplier', () => {
-  const t = render(makeState({ score: 120, lives: 2, combo: 7, multiplier: 2 }), 450);
-  assert.ok(t.includes('Score: 120'), 'score text');
-  assert.ok(t.includes('Best: 450'), 'best text');
-  assert.ok(t.includes('Lives: 2'), 'lives text');
-  assert.ok(t.includes('Combo: 7 x2'), 'combo text');
-});
-
-test('HUD defaults to zero values', () => {
-  const t = render(makeState({ score: 0, combo: 0, multiplier: 1 }), 0);
-  assert.ok(t.includes('Score: 0'));
-  assert.ok(t.includes('Best: 0'));
-  assert.ok(t.includes('Combo: 0 x1'));
+test('canvas draws no HUD text', () => {
+  const t = render(makeState({ phase: 'play', score: 120, lives: 2, combo: 7, multiplier: 2 }), 450);
+  const hudPrefixes = ['Score:', 'Best:', 'Lives:', 'Combo:'];
+  assert.ok(!t.some((s) => hudPrefixes.some((p) => s.startsWith(p))), 'no HUD text on canvas');
 });
 
 test('Game Over appears only when state.over is true', () => {
