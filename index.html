@@ -7,10 +7,39 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="game"></canvas>
+  <main class="app">
+    <aside class="panel stats">
+      <div class="stat-row">
+        <span class="stat-label">Score</span>
+        <span class="stat-value" id="stat-score">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Best</span>
+        <span class="stat-value" id="stat-best">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Lives</span>
+        <span class="stat-value" id="stat-lives">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Combo</span>
+        <span class="stat-value" id="stat-combo">0</span>
+        <span class="stat-label">Mult</span>
+        <span class="stat-value" id="stat-mult">1x</span>
+      </div>
+    </aside>
+    <canvas id="game"></canvas>
+    <aside class="panel board">
+      <h2>Top 5</h2>
+      <ol id="scores-list"></ol>
+      <div id="record-banner">NEW HIGH SCORE!</div>
+    </aside>
+  </main>
   <script src="src/logic.js"></script>
   <script src="src/render.js"></script>
   <script src="src/audio.js"></script>
+  <script src="src/scores.js"></script>
+  <script src="src/ui.js"></script>
   <script src="src/input.js"></script>
   <script src="src/game.js"></script>
   <script src="src/main.js"></script>

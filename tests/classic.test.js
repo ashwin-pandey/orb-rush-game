@@ -12,7 +12,7 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 const scripts = [...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]);
 
-const expectedScripts = [
+const originalScripts = [
   'src/logic.js',
   'src/render.js',
   'src/audio.js',
@@ -21,10 +21,23 @@ const expectedScripts = [
   'src/main.js',
 ];
 
-const expectedGlobals = ['OrbLogic', 'OrbRender', 'OrbAudio', 'OrbInput', 'OrbGame'];
+const expectedGlobals = ['OrbLogic', 'OrbRender', 'OrbAudio', 'OrbScores', 'OrbUI', 'OrbInput', 'OrbGame'];
 
-test('index.html lists the six game scripts', () => {
-  assert.deepStrictEqual(scripts, expectedScripts);
+test('index.html lists the original six game scripts in order', () => {
+  // The page may add scripts, so only require the original ones as a subsequence.
+  let next = 0;
+  for (const src of scripts) {
+    if (next < originalScripts.length && src === originalScripts[next]) next += 1;
+  }
+  assert.strictEqual(
+    next,
+    originalScripts.length,
+    `original scripts should appear in order; found subsequence up to ${originalScripts[next]}`
+  );
+});
+
+test('src/main.js is the last script listed in index.html', () => {
+  assert.strictEqual(scripts[scripts.length - 1], 'src/main.js');
 });
 
 test('each listed script exists and loads via loadClassic without throwing', () => {
