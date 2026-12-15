@@ -32,15 +32,19 @@ test('createState returns the documented shape', () => {
   const s = createState(800, 600, seededRng(1));
   assert.strictEqual(s.w, 800);
   assert.strictEqual(s.h, 600);
-  assert.deepStrictEqual(s.player, { x: 400, y: 300, r: 12 });
-  assert.deepStrictEqual(s.orbs, []);
-  assert.deepStrictEqual(s.hazards, []);
+  // Objects and arrays come from the vm sandbox realm, so compare fields
+  // rather than using deepStrictEqual (which checks prototypes).
+  assert.strictEqual(s.player.x, 400);
+  assert.strictEqual(s.player.y, 300);
+  assert.strictEqual(s.player.r, 12);
+  assert.strictEqual(s.orbs.length, 0);
+  assert.strictEqual(s.hazards.length, 0);
   assert.strictEqual(s.score, 0);
   assert.strictEqual(s.combo, 0);
   assert.strictEqual(s.multiplier, 1);
   assert.strictEqual(s.lives, 3);
   assert.strictEqual(s.over, false);
-  assert.deepStrictEqual(s.events, []);
+  assert.strictEqual(s.events.length, 0);
 });
 
 test('collecting an orb scores 10 * multiplier and pushes orb event', () => {
@@ -55,7 +59,7 @@ test('collecting an orb scores 10 * multiplier and pushes orb event', () => {
   assert.strictEqual(s.orbs.length, 0);
 });
 
-test('multiplier is 2 at combo 5 and 9 at combo 40, capped at 8', () => {
+test('multiplier is 2 at combo 5 and capped at 8 at combo 40', () => {
   const { createState, step } = loadClassic('src/logic.js').OrbLogic;
   const s = createState(800, 600, seededRng(4));
   for (let i = 0; i < 5; i++) {
